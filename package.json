@@ -1,0 +1,26 @@
+{
+  "name": "arviansyah-portfolio",
+  "version": "1.0.0",
+  "description": "Dark editorial personal portfolio & Markdown blog for Arviansyah Eka Pasyutra Kaerumantana, inspired by raflymaulana.com and powered by Node.js.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "build:static": "node scripts/export-static.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "portfolio",
+    "nodejs",
+    "ui-ux",
+    "fullstack",
+    "ai-researcher",
+    "editorial",
+    "markdown-blog"
+  ],
+  "author": "Arviansyah Eka Pasyutra Kaerumantana <arviansyahekapk@gmail.com>",
+  "license": "MIT"
+}
