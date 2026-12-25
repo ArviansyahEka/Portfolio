@@ -8,6 +8,7 @@ import { getAllPosts, getAllTags, getPostBySlug } from "./lib/blog.js";
 import {
   renderHomePage,
   renderProjectsPage,
+  renderStreamerOverlaysPage,
   renderExperiencePage,
   renderCredentialsPage,
   renderConsultancyPage,
@@ -97,10 +98,11 @@ function serveStaticFile(res, pathname) {
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
   const fileBuffer = fs.readFileSync(filePath);
 
+  const isProd = Boolean(process.env.VERCEL || process.env.NODE_ENV === "production");
   res.writeHead(200, {
     "Content-Type": contentType,
     "Content-Length": fileBuffer.length,
-    "Cache-Control": "public, max-age=3600",
+    "Cache-Control": isProd ? "public, max-age=3600" : "no-cache",
     "X-Content-Type-Options": "nosniff"
   });
   res.end(fileBuffer);
@@ -247,6 +249,10 @@ export async function handleRequest(req, res) {
 
   if (pathname === "/projects") {
     return sendHtml(res, 200, renderProjectsPage(lang), langCookieToSet);
+  }
+
+  if (pathname === "/projects/streamer-donation-overlays") {
+    return sendHtml(res, 200, renderStreamerOverlaysPage(lang), langCookieToSet);
   }
 
   if (pathname === "/professional-works") {

@@ -1,15 +1,23 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { portfolioData } from "../data/portfolio.js";
 import { escapeHtml } from "../lib/markdown.js";
 import { renderLayout, withLang } from "./layout.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OVERLAYS_DIR = path.resolve(__dirname, "../../public/overlays");
+
 const UI_TEXT = {
   en: {
     backHome: "← Back",
+    backProjects: "← Back to Projects",
     backBlog: "← Back to Blog",
     allPosts: "← All posts",
     projectsTitle: "Projects",
     projectsSubtitle: "Platforms, civic systems, and interfaces Arviansyah has designed and built.",
     visitLink: "Visit →",
+    liveDemoLink: "Live Demo →",
     worksTitle: "Professional Works",
     worksSubtitle: "Organizations, engineering roles, and academic mentorship over the years.",
     credentialsTitle: "Credentials",
@@ -43,11 +51,13 @@ const UI_TEXT = {
   },
   id: {
     backHome: "← Kembali",
+    backProjects: "← Kembali ke Proyek",
     backBlog: "← Kembali ke Catatan",
     allPosts: "← Semua tulisan",
     projectsTitle: "Proyek",
     projectsSubtitle: "Platform layanan publik, sistem operasional, dan antarmuka yang telah dirancang dan dibangun.",
     visitLink: "Kunjungi →",
+    liveDemoLink: "Demo Interaktif →",
     worksTitle: "Pengalaman Kerja",
     worksSubtitle: "Organisasi, peran rekayasa perangkat lunak, dan pembimbingan akademik.",
     credentialsTitle: "Kredensial",
@@ -159,10 +169,15 @@ export function renderProjectsPage(lang = "en") {
       const stackHtml = project.stack
         .map((tech) => `<span class="tech-tag">${escapeHtml(tech)}</span>`)
         .join("");
+      const isInternal = project.url && project.url.startsWith("/");
       const visitHtml = project.url
-        ? `<a href="${escapeHtml(project.url)}" target="_blank" rel="noopener noreferrer" class="visit-link">${escapeHtml(
-            t.visitLink
-          )}</a>`
+        ? isInternal
+          ? `<a href="${escapeHtml(withLang(project.url, lang))}" class="visit-link">${escapeHtml(
+              t.liveDemoLink
+            )}</a>`
+          : `<a href="${escapeHtml(project.url)}" target="_blank" rel="noopener noreferrer" class="visit-link">${escapeHtml(
+              t.visitLink
+            )}</a>`
         : "";
 
       return `
@@ -596,6 +611,235 @@ export function renderBlogPostPage({ post, lang = "en" }) {
     title: post.title,
     description: post.excerpt,
     pathname: `/blog/${post.slug}`,
+    lang,
+    bodyHtml
+  });
+}
+
+export function renderStreamerOverlaysPage(lang = "en") {
+  const t = UI_TEXT[lang] || UI_TEXT.en;
+  const midnightCode = fs.existsSync(path.join(OVERLAYS_DIR, "midnight-neon.html"))
+    ? fs.readFileSync(path.join(OVERLAYS_DIR, "midnight-neon.html"), "utf8")
+    : "";
+  const solarCode = fs.existsSync(path.join(OVERLAYS_DIR, "solar-ember.html"))
+    ? fs.readFileSync(path.join(OVERLAYS_DIR, "solar-ember.html"), "utf8")
+    : "";
+  const crimsonCode = fs.existsSync(path.join(OVERLAYS_DIR, "crimson-burst.html"))
+    ? fs.readFileSync(path.join(OVERLAYS_DIR, "crimson-burst.html"), "utf8")
+    : "";
+  const esportsCode = fs.existsSync(path.join(OVERLAYS_DIR, "esports-tactical.html"))
+    ? fs.readFileSync(path.join(OVERLAYS_DIR, "esports-tactical.html"), "utf8")
+    : "";
+
+  const copy =
+    lang === "id"
+      ? {
+          subtitle:
+            "Empat widget notifikasi donasi live-stream kustom untuk OBS Browser Source & Tako.id—mulai dari partikel api prosedural, efek ledakan logo, hingga HUD bergaya Esports Neo-Brutalist.",
+          simTitle: "SIMULATOR ALERT INTERAKTIF",
+          amountLabel: "Nominal",
+          nameLabel: "Nama Pendonor",
+          msgLabel: "Pesan Donasi",
+          replayBtn: "Picu Ulang Animasi ↻",
+          v1Title: "01 · Midnight Neon & Fire Sparks",
+          v1Desc:
+            "Gradasi indigo gelap (#080319 → #090531) dengan bayangan kartu ungu, aksen garis neon teal/pink, sapuan kilau kaca, dan partikel percikan api.",
+          v2Title: "02 · Solar Ember Gold",
+          v2Desc:
+            "Gradasi emas-vulkanik hangat dengan teks nominal berpendar (moneyGlow), lencana terverifikasi Tako.id, dan partikel bara api.",
+          v3Title: "03 · Crimson Rose Burst",
+          v3Desc:
+            "Gradasi merah-magenta intens (#220010 → #68001f) dengan border neon #ff1f75, animasi logo masuk elastis + ring shockwave + 16 partikel ledakan radial, dan teks bertahap.",
+          v4Title: "04 · Esports Neo-Brutalist HUD",
+          v4Desc:
+            "Gaya broadcast turnamen Esports berbasis Tailwind CSS v4 & tipografi Poppins Italic kapital—header putih bertumpuk dengan solid drop-shadow kontras (#FF0046 & #00192A) di atas kartu pesan berpola garis diagonal.",
+          viewSource: "Lihat & Salin Kode HTML/CSS/JS (OBS / Tako.id)",
+          copyBtn: "Salin Kode",
+          copiedBtn: "Tersalin!"
+        }
+      : {
+          subtitle:
+            "Four custom live-stream donation alert widgets built for OBS Browser Source & Tako.id—spanning procedural fire sparks, radial logo bursts, and an Esports Neo-Brutalist broadcast HUD.",
+          simTitle: "INTERACTIVE ALERT SIMULATOR",
+          amountLabel: "Amount",
+          nameLabel: "Gifter Name",
+          msgLabel: "Donation Message",
+          replayBtn: "Trigger Alert ↻",
+          v1Title: "01 · Midnight Neon & Fire Sparks",
+          v1Desc:
+            "Deep midnight-indigo gradient (#080319 → #090531) with offset purple shadow card, glowing teal/pink neon lines, glass shimmer sweep, and rising sparks.",
+          v2Title: "02 · Solar Ember Gold",
+          v2Desc:
+            "Volcanic amber-gold aesthetic with pulsing golden currency glow, verified gifter badge support, frosted gold message card, and rising ember particles.",
+          v3Title: "03 · Crimson Rose Burst",
+          v3Desc:
+            "High-energy crimson-magenta card (#220010 → #68001f) bordered in neon #ff1f75, featuring spring logo entrance, expanding ring burst, 16 radial particles, and staggered text reveal.",
+          v4Title: "04 · Esports Neo-Brutalist HUD",
+          v4Desc:
+            "Esports broadcast aesthetic powered by Tailwind CSS v4 and uppercase italic Poppins typography—stacked white nameplate over a diagonal-striped slate card with hard #FF0046 offset shadows.",
+          viewSource: "View & Copy Raw HTML/CSS/JS Template (OBS / Tako.id)",
+          copyBtn: "Copy Code",
+          copiedBtn: "Copied!"
+        };
+
+  const bodyHtml = `
+  <main class="subpage-shell container-5xl">
+    <a href="${escapeHtml(withLang("/projects", lang))}" class="back-link animate-enter stagger-1">${escapeHtml(
+    t.backProjects
+  )}</a>
+
+    <header class="subpage-header animate-enter stagger-2">
+      <p class="eyebrow" style="margin-bottom:0.75rem;">OBS STUDIO · TAKO.ID CUSTOM WIDGETS</p>
+      <h1 class="subpage-title">Streamer Donation Overlays</h1>
+      <p class="subpage-subtitle">${escapeHtml(copy.subtitle)}</p>
+    </header>
+
+    <section class="overlay-simulator animate-enter stagger-3" aria-label="Interactive Donation Simulator">
+      <div class="simulator-header">
+        <span class="section-eyebrow">${escapeHtml(copy.simTitle)}</span>
+        <button type="button" id="overlay-replay-btn" class="btn-editorial">${escapeHtml(
+          copy.replayBtn
+        )}</button>
+      </div>
+      <div class="simulator-inputs">
+        <label>
+          <span>${escapeHtml(copy.amountLabel)}</span>
+          <input type="text" id="sim-amount" value="Rp 50.000" />
+        </label>
+        <label>
+          <span>${escapeHtml(copy.nameLabel)}</span>
+          <input type="text" id="sim-name" value="Standingmendoan" />
+        </label>
+        <label class="sim-msg-field">
+          <span>${escapeHtml(copy.msgLabel)}</span>
+          <input type="text" id="sim-message" value="Semangat terus live stream malam ini! GGWP 🔥" />
+        </label>
+      </div>
+    </section>
+
+    <section class="overlay-showcase-list animate-enter stagger-4">
+      <article class="overlay-showcase-card">
+        <div class="overlay-card-head">
+          <h2>${escapeHtml(copy.v1Title)}</h2>
+          <p>${escapeHtml(copy.v1Desc)}</p>
+        </div>
+        <div class="overlay-stage">
+          <iframe
+            id="overlay-frame-1"
+            class="overlay-iframe"
+            title="Midnight Neon Donation Overlay Preview"
+            sandbox="allow-scripts allow-same-origin"
+          ></iframe>
+        </div>
+        <details class="overlay-code-drawer">
+          <summary>${escapeHtml(copy.viewSource)}</summary>
+          <div class="code-drawer-toolbar">
+            <span>midnight-neon.html</span>
+            <button
+              type="button"
+              class="action-link copy-overlay-btn"
+              data-target="overlay-raw-1"
+              data-default-label="${escapeHtml(copy.copyBtn)}"
+              data-copied-label="${escapeHtml(copy.copiedBtn)}"
+            >${escapeHtml(copy.copyBtn)}</button>
+          </div>
+          <pre class="overlay-code-pre"><code id="overlay-raw-1">${escapeHtml(midnightCode)}</code></pre>
+        </details>
+      </article>
+
+      <article class="overlay-showcase-card">
+        <div class="overlay-card-head">
+          <h2>${escapeHtml(copy.v2Title)}</h2>
+          <p>${escapeHtml(copy.v2Desc)}</p>
+        </div>
+        <div class="overlay-stage">
+          <iframe
+            id="overlay-frame-2"
+            class="overlay-iframe"
+            title="Solar Ember Gold Donation Overlay Preview"
+            sandbox="allow-scripts allow-same-origin"
+          ></iframe>
+        </div>
+        <details class="overlay-code-drawer">
+          <summary>${escapeHtml(copy.viewSource)}</summary>
+          <div class="code-drawer-toolbar">
+            <span>solar-ember.html</span>
+            <button
+              type="button"
+              class="action-link copy-overlay-btn"
+              data-target="overlay-raw-2"
+              data-default-label="${escapeHtml(copy.copyBtn)}"
+              data-copied-label="${escapeHtml(copy.copiedBtn)}"
+            >${escapeHtml(copy.copyBtn)}</button>
+          </div>
+          <pre class="overlay-code-pre"><code id="overlay-raw-2">${escapeHtml(solarCode)}</code></pre>
+        </details>
+      </article>
+
+      <article class="overlay-showcase-card">
+        <div class="overlay-card-head">
+          <h2>${escapeHtml(copy.v3Title)}</h2>
+          <p>${escapeHtml(copy.v3Desc)}</p>
+        </div>
+        <div class="overlay-stage">
+          <iframe
+            id="overlay-frame-3"
+            class="overlay-iframe"
+            title="Crimson Rose Burst Donation Overlay Preview"
+            sandbox="allow-scripts allow-same-origin"
+          ></iframe>
+        </div>
+        <details class="overlay-code-drawer">
+          <summary>${escapeHtml(copy.viewSource)}</summary>
+          <div class="code-drawer-toolbar">
+            <span>crimson-burst.html</span>
+            <button
+              type="button"
+              class="action-link copy-overlay-btn"
+              data-target="overlay-raw-3"
+              data-default-label="${escapeHtml(copy.copyBtn)}"
+              data-copied-label="${escapeHtml(copy.copiedBtn)}"
+            >${escapeHtml(copy.copyBtn)}</button>
+          </div>
+          <pre class="overlay-code-pre"><code id="overlay-raw-3">${escapeHtml(crimsonCode)}</code></pre>
+        </details>
+      </article>
+
+      <article class="overlay-showcase-card">
+        <div class="overlay-card-head">
+          <h2>${escapeHtml(copy.v4Title)}</h2>
+          <p>${escapeHtml(copy.v4Desc)}</p>
+        </div>
+        <div class="overlay-stage">
+          <iframe
+            id="overlay-frame-4"
+            class="overlay-iframe"
+            title="Esports Neo-Brutalist HUD Donation Overlay Preview"
+            sandbox="allow-scripts allow-same-origin"
+          ></iframe>
+        </div>
+        <details class="overlay-code-drawer">
+          <summary>${escapeHtml(copy.viewSource)}</summary>
+          <div class="code-drawer-toolbar">
+            <span>esports-tactical.html</span>
+            <button
+              type="button"
+              class="action-link copy-overlay-btn"
+              data-target="overlay-raw-4"
+              data-default-label="${escapeHtml(copy.copyBtn)}"
+              data-copied-label="${escapeHtml(copy.copiedBtn)}"
+            >${escapeHtml(copy.copyBtn)}</button>
+          </div>
+          <pre class="overlay-code-pre"><code id="overlay-raw-4">${escapeHtml(esportsCode)}</code></pre>
+        </details>
+      </article>
+    </section>
+  </main>`;
+
+  return renderLayout({
+    title: "Streamer Donation Overlays",
+    description: copy.subtitle,
+    pathname: "/projects/streamer-donation-overlays",
     lang,
     bodyHtml
   });

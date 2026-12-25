@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url("https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap");
+
+        * {
+            font-family: "Poppins", sans-serif;
+        }
+
+        #profile-picture[src=""] {
+            display: none;
+        }
+
+        /* Tema Drop Shadow Solid ala Esports */
+        .tech-shadow-cyan {
+            box-shadow: 8px 8px 0 0 #FF0046;
+        }
+
+        .tech-shadow-pink {
+            box-shadow: 6px 6px 0 0 #00192A;
+        }
+
+        /* Pola Garis Diagonal Latar Belakang */
+        .diagonal-pattern {
+            background-image: repeating-linear-gradient(
+                -45deg,
+                transparent,
+                transparent 10px,
+                rgba(255, 255, 255, 0.05) 10px,
+                rgba(255, 255, 255, 0.05) 20px
+            );
+        }
+
+        @keyframes scale-up {
+            0% { transform: scaleY(0); }
+            100% { transform: scaleY(1); }
+        }
+
+        .animate-scale-up {
+            animation: scale-up 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes fade-in {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fade-in 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="p-6 text-2xl overflow-hidden uppercase italic">
+    <main class="flex flex-col pb-12 pr-14 max-w-3xl">
+        
+        <!-- Header: Kotak Nama -->
+        <header class="relative flex z-10 overflow-hidden mb-[-20px] ml-6">
+            <section
+                id="header"
+                data-is-verified="{{isGifterVerified}}"
+                class="bg-white border-[4px] border-slate-900 rounded-xl px-6 py-2 flex items-center gap-3 text-slate-900 max-w-full animate-scale-up origin-bottom tech-shadow-pink"
+            >
+                
+                <img id="profile-picture" src="{{gifterPicture}}" class="size-10 rounded-md border-2 border-slate-900 shrink-0 object-cover" />
+                <span class="font-black truncate tracking-wider">{{gifterName}}</span>
+                <img 
+                    src="https://i.ibb.co.com/7NLDM03D/GString-1.png" 
+                    alt="GString Logo" 
+                    class="h-9 w-auto object-contain shrink-0" 
+                />
+                <div class="flex items-center shrink-0 gap-2 empty:hidden" id="badges"></div>
+                <span class="font-black text-rose-600">//</span> 
+                <span class="font-black text-cyan-600 shrink-0">{{formattedAmount}}</span>
+            </section>
+        </header>
+
+        <!-- Content: Kotak Pesan -->
+        <div class="relative bg-slate-900 border-[5px] border-white rounded-xl pt-12 px-8 pb-8 flex items-center text-white font-bold tech-shadow-cyan diagonal-pattern">
+            
+            <span id="content" class="empty:before:content-['TIDAK_ADA_PESAN'] empty:font-normal animate-fade-in opacity-0 tracking-wide z-10" style="animation-delay: 0.35s">{{message}}</span>
+            
+        </div>
+        
+    </main>
+
+    <script>
+        const badges = "{{gifterBadges}}";
+        const badgeContainer = document.getElementById("badges");
+
+        if (badges && badgeContainer) {
+            badgeContainer.innerHTML += badges
+                .split(",")
+                .map((b) => `<img src="${b.trim()}" alt="" class="size-8 shrink-0 rounded-sm" />`)
+                .join(" ");
+        }
+
+        const contentElement = document.getElementById("content");
+        const content = contentElement.textContent.replace(/\[([a-zA-Z0-9_]+)\]/g, (match, name) => {
+            const url = `https://assets.tako.id/stickers/${name}.png`;
+            return `<img src="${url}" class="align-middle h-10 inline-block mx-1">`;
+        });
+
+        contentElement.innerHTML = content;
+        document.documentElement.style.fontSize = "18px";
+    </script>
+</body>
+</html>

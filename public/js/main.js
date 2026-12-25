@@ -101,4 +101,125 @@
       }
     });
   }
+
+  // 4. Streamer Donation Overlays Live Interactive Simulator & Code Copy
+  const overlayPairs = [
+    { frame: document.getElementById("overlay-frame-1"), raw: document.getElementById("overlay-raw-1") },
+    { frame: document.getElementById("overlay-frame-2"), raw: document.getElementById("overlay-raw-2") },
+    { frame: document.getElementById("overlay-frame-3"), raw: document.getElementById("overlay-raw-3") },
+    { frame: document.getElementById("overlay-frame-4"), raw: document.getElementById("overlay-raw-4") }
+  ].filter((p) => p.frame && p.raw);
+
+  if (overlayPairs.length) {
+    const amountInput = document.getElementById("sim-amount");
+    const nameInput = document.getElementById("sim-name");
+    const msgInput = document.getElementById("sim-message");
+    const replayBtn = document.getElementById("overlay-replay-btn");
+
+    const avatarSvgData =
+      "data:image/svg+xml;utf8," +
+      encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="40" fill="#d97757"/><text x="40" y="51" text-anchor="middle" font-family="Georgia,serif" font-size="34" fill="#fff">A</text></svg>'
+      );
+
+    function safeVal(str, fallback) {
+      const v = String(str || "").trim() || fallback;
+      return v
+        .replace(/\\/g, "")
+        .replace(/"/g, "'")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\r?\n/g, " ");
+    }
+
+    function hydrateTemplate(templateStr) {
+      const now = new Date();
+      const stamp = now.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " WIB";
+      const map = {
+        "{{formattedAmount}}": safeVal(amountInput && amountInput.value, "Rp 50.000"),
+        "{{gifterName}}": safeVal(nameInput && nameInput.value, "Standingmendoan"),
+        "{{message}}": safeVal(msgInput && msgInput.value, "Semangat terus live stream malam ini!"),
+        "{{gifterPicture}}": avatarSvgData,
+        "{{isGifterVerified}}": "true",
+        "{{gifterBadges}}": "",
+        "{{timestamp}}": stamp,
+        "{{showTimestamp}}": "true"
+      };
+
+      let out = templateStr;
+      Object.keys(map).forEach((token) => {
+        out = out.split(token).join(map[token]);
+      });
+      return out;
+    }
+
+    function fitIframe(iframe) {
+      try {
+        const doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+        if (!doc || !doc.body) return;
+        const rootChild = doc.body.firstElementChild;
+        const h = rootChild
+          ? Math.ceil(rootChild.getBoundingClientRect().height)
+          : Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight);
+        if (h > 40) {
+          iframe.style.height = h + 24 + "px";
+        }
+      } catch {}
+    }
+
+    function renderOverlays() {
+      overlayPairs.forEach(({ frame, raw }) => {
+        frame.onload = () => {
+          fitIframe(frame);
+          setTimeout(() => fitIframe(frame), 450);
+          setTimeout(() => fitIframe(frame), 1100);
+          setTimeout(() => fitIframe(frame), 1800);
+          try {
+            const doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+            if (doc && doc.body && doc.body.firstElementChild && window.ResizeObserver) {
+              const ro = new ResizeObserver(() => fitIframe(frame));
+              ro.observe(doc.body.firstElementChild);
+            }
+          } catch {}
+        };
+        frame.srcdoc = hydrateTemplate(raw.textContent);
+      });
+    }
+
+    renderOverlays();
+
+    if (replayBtn) {
+      replayBtn.addEventListener("click", renderOverlays);
+    }
+
+    let debounceTimer = null;
+    [amountInput, nameInput, msgInput].forEach((inp) => {
+      if (!inp) return;
+      inp.addEventListener("input", () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(renderOverlays, 350);
+      });
+    });
+
+    window.addEventListener("resize", () => {
+      overlayPairs.forEach(({ frame }) => fitIframe(frame));
+    });
+  }
+
+  document.querySelectorAll(".copy-overlay-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const targetId = btn.getAttribute("data-target");
+      const codeEl = targetId ? document.getElementById(targetId) : null;
+      if (!codeEl) return;
+      const defaultLabel = btn.getAttribute("data-default-label") || "Copy Code";
+      const copiedLabel = btn.getAttribute("data-copied-label") || "Copied!";
+      try {
+        await navigator.clipboard.writeText(codeEl.textContent);
+        btn.textContent = copiedLabel;
+        setTimeout(() => {
+          btn.textContent = defaultLabel;
+        }, 2000);
+      } catch {}
+    });
+  });
 })();

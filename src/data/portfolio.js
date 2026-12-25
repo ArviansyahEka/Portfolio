@@ -70,6 +70,30 @@ export const portfolioData = {
 
   projects: [
     {
+      slug: "streamer-donation-overlays",
+      title: "Streamer Donation Overlays",
+      category: {
+        en: "REAL-TIME BROADCAST & TAKO.ID ALERT WIDGETS",
+        id: "WIDGET OVERLAY DONASI STREAMER & OBS"
+      },
+      status: {
+        type: "active",
+        label: { en: "Active", id: "Aktif" }
+      },
+      period: {
+        en: "2025 to present",
+        id: "2025 – Sekarang"
+      },
+      organization: "Independent · Tako.id / OBS",
+      image: "/images/project-streamer-overlays.svg",
+      stack: ["HTML5", "CSS3 Keyframes", "Tailwind CSS v4", "Vanilla JS", "OBS Browser Source", "Tako.id"],
+      url: "/projects/streamer-donation-overlays",
+      description: {
+        en: "Custom real-time donation alert overlays engineered for OBS Studio and Tako.id live streams. Features four distinct visual themes—Midnight Neon, Solar Ember Gold, Crimson Rose Burst, and Esports Neo-Brutalist HUD—with procedural particles, glassmorphism & solid brutalist cards, and inline sticker parsing.",
+        id: "Kustomisasi widget overlay notifikasi donasi real-time untuk live streaming di OBS Studio dan Tako.id. Menghadirkan empat tema visual—Midnight Neon, Solar Ember Gold, Crimson Rose Burst, dan Esports Neo-Brutalist HUD—dengan partikel api, efek ledakan logo, kartu glassmorphism & esports, serta parser stiker otomatis."
+      }
+    },
+    {
       slug: "sirkular",
       title: "Sirkular",
       category: {

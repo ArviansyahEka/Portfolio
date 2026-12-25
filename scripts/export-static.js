@@ -10,6 +10,7 @@ import { getAllPosts, getAllTags } from "../src/lib/blog.js";
 import {
   renderHomePage,
   renderProjectsPage,
+  renderStreamerOverlaysPage,
   renderExperiencePage,
   renderCredentialsPage,
   renderConsultancyPage,
@@ -53,6 +54,7 @@ const tags = getAllTags(posts);
 
 writePage("index.html", renderHomePage("en"));
 writePage("projects/index.html", renderProjectsPage("en"));
+writePage("projects/streamer-donation-overlays/index.html", renderStreamerOverlaysPage("en"));
 writePage("professional-works/index.html", renderExperiencePage("en"));
 writePage("credentials/index.html", renderCredentialsPage("en"));
 writePage("consultancy/index.html", renderConsultancyPage("en"));
