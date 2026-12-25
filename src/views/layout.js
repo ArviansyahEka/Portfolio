@@ -13,7 +13,8 @@ export function renderLayout({
   pathname = "/",
   lang = "en",
   bodyHtml = "",
-  includeNeuralCanvas = false
+  includeNeuralCanvas = false,
+  includeOrbitStage = false
 }) {
   const fullTitle = title
     ? `${title} — ${portfolioData.profile.shortName}`
@@ -42,7 +43,7 @@ export function renderLayout({
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/style.css?v=4" />
+  <link rel="stylesheet" href="/css/style.css?v=16" />
 </head>
 <body>
   <div class="grain-overlay" aria-hidden="true"></div>
@@ -55,8 +56,9 @@ export function renderLayout({
 
   ${bodyHtml}
 
-  ${includeNeuralCanvas ? `<script src="/js/neural-canvas.js?v=4" defer></script>` : ""}
-  <script src="/js/main.js?v=4" defer></script>
+  ${includeNeuralCanvas ? `<script src="/js/neural-canvas.js?v=14" defer></script>` : ""}
+  ${includeOrbitStage ? `<script src="/js/orbit-stage.js?v=17" defer></script>` : ""}
+  <script src="/js/main.js?v=14" defer></script>
 </body>
 </html>`;
 }

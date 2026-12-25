@@ -58,11 +58,13 @@
     });
   }
 
-  // 3. Direct Project Inquiry Form (/consultancy)
-  const contactForm = document.getElementById("contact-form");
-  const feedbackEl = document.getElementById("contact-feedback");
+  // 3. Direct Project Inquiry Form (/consultancy & Inspector Modal)
+  function bindContactForm(root = document) {
+    const contactForm = root.querySelector("#contact-form");
+    const feedbackEl = root.querySelector("#contact-feedback");
+    if (!contactForm || !feedbackEl || contactForm.dataset.bound === "true") return;
+    contactForm.dataset.bound = "true";
 
-  if (contactForm && feedbackEl) {
     contactForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const formData = new FormData(contactForm);
@@ -93,7 +95,6 @@
         }
         feedbackEl.textContent = data.error || "Unable to send right now.";
       } catch {
-        // Graceful static fallback to mailto if hosted as static HTML without Node runtime
         const subject = encodeURIComponent(`Portfolio Inquiry from ${payload.name}`);
         const body = encodeURIComponent(`${payload.message}\n\n— ${payload.name} (${payload.email})`);
         window.location.href = `mailto:arviansyahekapk@gmail.com?subject=${subject}&body=${body}`;
@@ -101,6 +102,9 @@
       }
     });
   }
+
+  bindContactForm(document);
+  window.__bindPortfolioContactForm = bindContactForm;
 
   // 4. Streamer Donation Overlays Live Interactive Simulator & Code Copy
   const overlayPairs = [

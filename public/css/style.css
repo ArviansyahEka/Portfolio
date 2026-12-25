@@ -332,6 +332,32 @@ textarea {
   transform: translateX(3px);
 }
 
+.nav-btn-projects {
+  background: rgba(217, 119, 87, 0.1);
+  border: 1px solid rgba(217, 119, 87, 0.42);
+  color: var(--neutral-100);
+  padding: 0.24rem 0.78rem;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.87rem;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.nav-btn-projects:hover {
+  background: var(--claude-orange);
+  border-color: var(--claude-orange);
+  color: #141110;
+}
+
+.home-column {
+  transition: opacity 0.26s ease, transform 0.26s ease;
+}
+
+.home-column.is-exiting {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
 .home-footer {
   font-size: 0.76rem;
   color: var(--neutral-600);
@@ -1358,4 +1384,743 @@ textarea {
   font-size: 0.78rem;
   line-height: 1.6;
   color: var(--neutral-400);
+}
+
+/* ==========================================================================
+   3D Orbital Card Showcase Stage (Over Live Homepage NeuralCanvas Background)
+   ========================================================================== */
+.orbit-page-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+  cursor: grab;
+  background-color: var(--bg);
+}
+
+.orbit-page-shell.is-dragging {
+  cursor: grabbing;
+}
+
+/* Unified Single-Canvas Home <-> Projects Cross-Fade Transitions */
+.unified-home-layer {
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.unified-home-scrim {
+  transition: opacity 0.5s ease;
+}
+
+.unified-projects-layer {
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.unified-stage[data-mode="home"] .unified-projects-layer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.unified-stage[data-mode="home"] .orbit-hud-tl.unified-projects-layer {
+  transform: translateX(-14px);
+}
+
+.unified-stage[data-mode="home"] .orbit-hud-tr.unified-projects-layer {
+  transform: translateX(14px);
+}
+
+.unified-stage[data-mode="home"] .unified-home-layer {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.unified-stage[data-mode="home"] .home-column {
+  pointer-events: auto;
+}
+
+.unified-stage[data-mode="home"] .unified-home-scrim {
+  opacity: 1;
+}
+
+.unified-stage[data-mode="projects"] .unified-home-layer {
+  opacity: 0;
+  transform: translateX(24px);
+  pointer-events: none;
+}
+
+.unified-stage[data-mode="projects"] .unified-home-layer .home-column {
+  pointer-events: none;
+}
+
+.unified-stage[data-mode="projects"] .unified-home-scrim {
+  opacity: 0;
+}
+
+.unified-stage[data-mode="projects"] .unified-projects-layer {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+button.orbit-return-link {
+  cursor: pointer;
+}
+
+.orbit-bg-neural {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.orbit-bg-neural #neural-canvas {
+  opacity: 0.44;
+}
+
+.orbit-radial-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(28, 28, 31, 0.12) 0%,
+    rgba(28, 28, 31, 0.52) 65%,
+    rgba(20, 20, 23, 0.88) 100%
+  );
+}
+
+#orbit-wireframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.orbit-watermark {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 4.75rem;
+  z-index: 2;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-serif);
+  font-size: clamp(4.5rem, 9vw, 7.5rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  color: rgba(255, 255, 255, 0.035);
+  pointer-events: none;
+  line-height: 1;
+}
+
+/* HUD Overlays */
+.orbit-hud {
+  position: absolute;
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.orbit-hud-tl {
+  top: 1.65rem;
+  left: 1.75rem;
+  border-left: 2px solid var(--claude-orange);
+  padding-left: 0.95rem;
+  max-width: min(26rem, 62vw);
+}
+
+.orbit-hud-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 2.3vw, 1.95rem);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  color: var(--claude-orange);
+  line-height: 1.15;
+}
+
+.orbit-hud-status {
+  margin-top: 0.35rem;
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.11em;
+  color: var(--neutral-500);
+  text-transform: uppercase;
+}
+
+.orbit-hud-status .dot {
+  color: var(--claude-orange);
+  margin-right: 0.3rem;
+}
+
+.orbit-topics-row {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.orbit-topic-pill {
+  background: rgba(23, 23, 26, 0.8);
+  border: 1px solid var(--neutral-800);
+  color: var(--neutral-400);
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 0.2rem;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.orbit-topic-pill:hover,
+.orbit-topic-pill.active {
+  border-color: var(--claude-orange);
+  color: var(--white);
+  background: rgba(217, 119, 87, 0.16);
+}
+
+.orbit-hud-tr {
+  top: 3.35rem;
+  right: 1.75rem;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.orbit-return-link {
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  color: var(--neutral-300);
+  background: rgba(24, 24, 28, 0.78);
+  border: 1px solid var(--neutral-800);
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.2rem;
+  backdrop-filter: blur(8px);
+}
+
+.orbit-return-link:hover {
+  border-color: var(--claude-orange);
+  color: var(--white);
+}
+
+.orbit-protocol-box {
+  display: none;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(20, 20, 24, 0.62);
+  backdrop-filter: blur(8px);
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.25rem;
+  font-family: var(--font-serif);
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+  color: var(--neutral-500);
+  line-height: 1.85;
+}
+
+@media (min-width: 768px) {
+  .orbit-protocol-box {
+    display: block;
+  }
+}
+
+.orbit-protocol-box .proto-head {
+  color: var(--neutral-600);
+  margin-bottom: 0.15rem;
+}
+
+.orbit-protocol-box b {
+  color: var(--neutral-300);
+  font-weight: 500;
+}
+
+.orbit-hud-bl {
+  bottom: 1.5rem;
+  left: 1.75rem;
+  text-align: left;
+}
+
+.orbit-hud-bl .active-line {
+  color: var(--neutral-400);
+  margin-bottom: 0.35rem;
+}
+
+.orbit-hud-bl #hud-active-node {
+  color: var(--claude-orange);
+  font-weight: 600;
+}
+
+.orbit-section-dock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.orbit-section-dock a {
+  color: var(--neutral-500);
+  font-size: 0.67rem;
+}
+
+.orbit-section-dock a:hover,
+.orbit-section-dock a.current {
+  color: var(--neutral-200);
+}
+
+.orbit-hud-bc {
+  bottom: 1.45rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(20, 20, 24, 0.78);
+  border: 1px solid var(--neutral-800);
+  padding: 0.3rem 0.5rem;
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+}
+
+@media (min-width: 900px) {
+  .orbit-hud-bc {
+    display: flex;
+  }
+}
+
+.orbit-jump-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--neutral-500);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.orbit-jump-btn:hover,
+.orbit-jump-btn.active {
+  color: var(--white);
+  background: rgba(217, 119, 87, 0.2);
+  border-color: rgba(217, 119, 87, 0.55);
+}
+
+.orbit-hud-br {
+  bottom: 1.45rem;
+  right: 1.75rem;
+  text-align: right;
+}
+
+.orbit-badge-pill {
+  display: inline-block;
+  background: var(--claude-orange);
+  color: #141110;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.32rem 0.78rem;
+  border-radius: 0.25rem;
+}
+
+/* 3D Luminous White-Gold Interactive Node Dots (Cards open on click) */
+#orbit-cards-root {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.orbit-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+
+/* Bright white-gold core orb */
+.orbit-card::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 38% 35%, #ffffff 0%, #fff6d1 46%, #f3cf7a 100%);
+  box-shadow:
+    0 0 8px rgba(255, 248, 220, 0.95),
+    0 0 18px rgba(255, 222, 138, 0.72),
+    0 0 32px rgba(242, 194, 92, 0.34);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+/* Subtle pulsing outer ring on hover */
+.orbit-card::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 232, 168, 0.38);
+  opacity: 0.45;
+  transform: scale(0.82);
+  transition: transform 0.25s ease, opacity 0.25s ease, border-color 0.25s ease;
+  pointer-events: none;
+}
+
+.orbit-card:hover::before,
+.orbit-card:focus-visible::before,
+.orbit-card.is-selected::before {
+  transform: scale(1.48);
+  box-shadow:
+    0 0 14px #ffffff,
+    0 0 30px rgba(255, 228, 152, 0.98),
+    0 0 54px rgba(217, 119, 87, 0.58);
+}
+
+.orbit-card:hover::after,
+.orbit-card:focus-visible::after,
+.orbit-card.is-selected::after {
+  opacity: 1;
+  transform: scale(1.32);
+  border-color: rgba(255, 235, 180, 0.92);
+}
+
+.orbit-card.is-selected .orbit-card-chin {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  border-color: var(--claude-orange);
+}
+
+/* Gently hide right HUD when right-side card is open */
+.orbit-page-shell.has-inspector .orbit-hud-tr,
+.orbit-page-shell.has-inspector .orbit-hud-br {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.orbit-card:focus-visible {
+  outline: none;
+}
+
+/* Hide full card preview on initial 3D stage; show clean floating label on hover */
+.orbit-card-screen {
+  display: none;
+}
+
+.orbit-card-chin {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 0.24rem 0.65rem;
+  border-radius: 0.2rem;
+  background: rgba(22, 22, 26, 0.88);
+  border: 1px solid rgba(255, 232, 168, 0.32);
+  color: #fff6dc;
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+}
+
+.orbit-card:hover .orbit-card-chin,
+.orbit-card:focus-visible .orbit-card-chin {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Placeholder satellite nodes: minimal subtle silver speck, non-clickable */
+.orbit-card.is-placeholder {
+  width: 12px;
+  height: 12px;
+  cursor: default;
+}
+
+.orbit-card.is-placeholder::before {
+  width: 4px;
+  height: 4px;
+  background: rgba(235, 235, 240, 0.45);
+  box-shadow: 0 0 6px rgba(235, 235, 240, 0.28);
+}
+
+.orbit-card.is-placeholder::after,
+.orbit-card.is-placeholder .orbit-card-chin {
+  display: none;
+}
+
+/* Clickable Central Claude-Orange Soma Core (Returns to Homepage Bio) */
+.orbit-soma-hotspot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 54px;
+  height: 54px;
+  z-index: 210;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  will-change: transform, opacity;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.orbit-soma-hotspot:hover,
+.orbit-soma-hotspot:focus-visible {
+  outline: none;
+  border-color: rgba(217, 119, 87, 0.72);
+  box-shadow: 0 0 28px rgba(217, 119, 87, 0.42);
+}
+
+.orbit-soma-hotspot .orbit-card-chin {
+  border-color: rgba(217, 119, 87, 0.55);
+  color: #ffe3d6;
+}
+
+.orbit-soma-hotspot:hover .orbit-card-chin,
+.orbit-soma-hotspot:focus-visible .orbit-card-chin {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Right-Side Focused Card Panel (keeps zoomed-in left neural dot unobstructed) */
+.orbit-inspector-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: transparent;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+@media (min-width: 900px) {
+  .orbit-inspector-backdrop {
+    align-items: center;
+    justify-content: flex-end;
+    padding: 2.25rem 2.75rem 2.25rem 1.5rem;
+    background: linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 42%,
+      rgba(20, 20, 24, 0.45) 62%,
+      rgba(16, 16, 20, 0.72) 100%
+    );
+  }
+}
+
+.orbit-inspector-backdrop[hidden] {
+  display: none;
+}
+
+.orbit-inspector-backdrop.is-open {
+  opacity: 1;
+}
+
+.orbit-inspector-modal {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 38rem;
+  max-height: 62vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(30, 30, 36, 0.52) 45%,
+    rgba(20, 20, 25, 0.66) 100%
+  );
+  backdrop-filter: blur(28px) saturate(145%);
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 1.5rem;
+  box-shadow:
+    0 32px 84px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  transform: translateY(24px);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 900px) {
+  .orbit-inspector-modal {
+    width: min(37rem, 47vw);
+    max-height: 82vh;
+    transform: translateX(36px);
+  }
+}
+
+.orbit-inspector-backdrop.is-open .orbit-inspector-modal {
+  transform: translate(0, 0);
+}
+
+.inspector-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.95rem 1.15rem 0;
+  background: transparent;
+}
+
+.inspector-icon-btn {
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--neutral-300);
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  line-height: 1;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.inspector-icon-btn:hover {
+  background: rgba(217, 119, 87, 0.22);
+  border-color: var(--claude-orange);
+  color: var(--white);
+}
+
+.inspector-scroll-body {
+  padding: 0.85rem 1.75rem 1.85rem;
+  overflow-y: auto;
+  user-select: text;
+}
+
+.inspector-thumb {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border-radius: 1rem;
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(18, 18, 22, 0.5);
+}
+
+.inspector-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.inspector-eyebrow {
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--claude-orange);
+  margin-bottom: 0.45rem;
+}
+
+.inspector-title {
+  font-size: 1.65rem;
+  font-weight: 400;
+  color: var(--neutral-100);
+  margin-bottom: 0.4rem;
+}
+
+.inspector-meta {
+  font-size: 0.8rem;
+  color: var(--neutral-500);
+  margin-bottom: 1.1rem;
+}
+
+.inspector-desc {
+  font-size: 0.94rem;
+  color: var(--neutral-300);
+  line-height: 1.8;
+  margin-bottom: 1.2rem;
+}
+
+.inspector-cta-row {
+  margin-top: 1.35rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--neutral-800);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.btn-claude {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--claude-orange);
+  color: #141110;
+  font-weight: 600;
+  font-size: 0.84rem;
+  padding: 0.52rem 1.05rem;
+  border-radius: 0.25rem;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-claude:hover {
+  filter: brightness(1.08);
+  color: #000;
+}
+
+/* Floating Glass Card Wrapper over Homepage Neural Background (for detail sub-routes) */
+.neural-card-subpage {
+  position: relative;
+  min-height: 100vh;
+}
+
+.neural-fixed-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.neural-fixed-bg #neural-canvas {
+  opacity: 0.36;
+}
+
+.floating-editorial-card {
+  position: relative;
+  z-index: 10;
+  margin: 2.5rem auto 4rem;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(28, 28, 34, 0.58) 50%,
+    rgba(20, 20, 25, 0.72) 100%
+  );
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 1.5rem;
+  box-shadow:
+    0 28px 76px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }

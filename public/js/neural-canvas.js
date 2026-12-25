@@ -1,7 +1,8 @@
 /**
- * Interactive Bioluminescent Neural Canvas
- * Renders an organic soma + branching dendrite network with traveling synaptic impulses
- * and subtle cursor-reactive parallax/attraction, matching raflymaulana.com's NeuralCanvas.
+ * 3D Rotating Project Dendrite Network for Homepage Background
+ * Uses the exact same Claude-orange soma core, 3D branching dendrite geometry,
+ * and warm white-gold node dots as /projects — rotates smoothly (plus optional drag),
+ * with non-clickable nodes. Glides smoothly toward center when entering /projects.
  */
 (function () {
   const canvas = document.getElementById("neural-canvas");
@@ -10,21 +11,21 @@
   const ctx = canvas.getContext("2d");
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let width = 0;
-  let height = 0;
+  let vw = window.innerWidth;
+  let vh = window.innerHeight;
   let dpr = 1;
-  let branches = [];
-  let pulses = [];
 
-  const pointer = {
-    x: 0,
-    y: 0,
-    targetX: 0,
-    targetY: 0,
-    active: false
-  };
+  let rotX = -0.1;
+  let rotY = 0.16;
+  let velX = 0;
+  let velY = 0;
+  let isDragging = false;
+  let lastX = 0;
+  let lastY = 0;
 
-  // Deterministic seeded PRNG so the neuron silhouette has balanced sculptural composition
+  let enteringProjects = false;
+  let centerMix = 0; // 0 = homepage left offset, 1 = centered for /projects transition
+
   function createRng(seed) {
     let s = seed >>> 0;
     return function () {
@@ -33,185 +34,204 @@
     };
   }
 
-  function getSomaOrigin() {
-    if (width >= 1024) {
-      return { x: width * 0.31, y: height * 0.53 };
+  const rng = createRng(13092003);
+  const realCount = 7;
+  const totalCount = 16;
+
+  // Match the exact 3D node geometry of /projects
+  const nodes = [];
+  for (let idx = 0; idx < totalCount; idx++) {
+    const isPlaceholder = idx >= realCount;
+    if (!isPlaceholder) {
+      const t = idx / Math.max(1, realCount - 1);
+      const y = 0.64 - t * 1.28;
+      const radiusAtY = Math.sqrt(Math.max(0.14, 1 - y * y * 0.85));
+      const angle = (idx - (realCount - 1) / 2) * ((Math.PI * 1.48) / Math.max(2, realCount - 1));
+      const dist = 0.86 + (idx % 2 === 0 ? 0.12 : -0.04);
+      nodes.push({
+        id: idx,
+        isPlaceholder: false,
+        x: Math.sin(angle) * radiusAtY * dist,
+        y: y * dist,
+        z: Math.cos(angle) * radiusAtY * dist
+      });
+    } else {
+      const k = idx + 0.5;
+      const phi = Math.acos(1 - (2 * k) / totalCount);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * k + 2.1;
+      const dist = 0.94 + rng() * 0.24;
+      nodes.push({
+        id: idx,
+        isPlaceholder: true,
+        x: Math.sin(phi) * Math.cos(theta) * dist,
+        y: Math.cos(phi) * 0.86 * dist,
+        z: Math.sin(phi) * Math.sin(theta) * dist
+      });
     }
-    return { x: width * 0.46, y: height * 0.34 };
   }
 
-  function buildNeuronTree() {
-    const rng = createRng(20261225);
-    branches = [];
-    pulses = [];
+  const branches = [];
+  const pulses = [];
 
-    const origin = getSomaOrigin();
-    const baseRadius = Math.min(width, height) * (width >= 1024 ? 0.36 : 0.32);
+  function normalize3(x, y, z) {
+    const len = Math.hypot(x, y, z) || 1;
+    return { x: x / len, y: y / len, z: z / len };
+  }
 
-    // 10 asymmetric primary dendrite/axon angles modeled after biological multipolar neurons
-    const rootAngles = [
-      -1.72, -1.46, -0.95, -0.32, 0.34,
-      0.48, 1.38, 1.78, 2.38, 2.86
-    ];
-
-    function growBranch(startX, startY, angle, length, thickness, depth, parentId) {
-      const steps = 7;
-      const points = [{ baseX: startX, baseY: startY, phase: rng() * Math.PI * 2 }];
-      let cx = startX;
-      let cy = startY;
-      let curAngle = angle;
-      const stepLen = length / steps;
-
-      for (let i = 1; i <= steps; i++) {
-        curAngle += (rng() - 0.5) * 0.19;
-        cx += Math.cos(curAngle) * stepLen;
-        cy += Math.sin(curAngle) * stepLen;
-        points.push({
-          baseX: cx,
-          baseY: cy,
-          phase: rng() * Math.PI * 2,
-          depthFactor: (depth + i / steps) / 4.5
-        });
-      }
-
-      const id = branches.length;
-      const branch = {
-        id,
-        parentId,
-        depth,
-        points,
-        startThickness: thickness,
-        endThickness: Math.max(0.32, thickness * 0.56),
-        children: [],
-        hasSynapseBead: depth <= 2 && rng() > 0.32
-      };
-      branches.push(branch);
-
-      if (parentId !== null && branches[parentId]) {
-        branches[parentId].children.push(id);
-      }
-
-      if (depth < 3) {
-        const splitCount = depth === 0 ? (rng() > 0.35 ? 2 : 1) : rng() > 0.45 ? 2 : 1;
-        for (let c = 0; c < splitCount; c++) {
-          const spread = splitCount === 2 ? (c === 0 ? -1 : 1) * (0.2 + rng() * 0.24) : (rng() - 0.5) * 0.28;
-          const nextLen = length * (0.56 + rng() * 0.22);
-          growBranch(cx, cy, curAngle + spread, nextLen, branch.endThickness, depth + 1, id);
-        }
-      }
-
-      // Occasional fine collateral twig from mid-branch
-      if (depth <= 1 && rng() > 0.48) {
-        const mid = points[Math.floor(points.length * 0.55)];
-        const side = rng() > 0.5 ? 1 : -1;
-        growBranch(
-          mid.baseX,
-          mid.baseY,
-          curAngle + side * (0.42 + rng() * 0.25),
-          length * 0.42,
-          thickness * 0.45,
-          depth + 2,
-          id
-        );
-      }
+  function buildJitteredPath(start, end, segments, jitterScale) {
+    const pts = [{ x: start.x, y: start.y, z: start.z }];
+    for (let i = 1; i < segments; i++) {
+      const t = i / segments;
+      const env = Math.sin(t * Math.PI);
+      pts.push({
+        x: start.x + (end.x - start.x) * t + (rng() - 0.5) * jitterScale * env,
+        y: start.y + (end.y - start.y) * t + (rng() - 0.5) * jitterScale * env,
+        z: start.z + (end.z - start.z) * t + (rng() - 0.5) * jitterScale * env
+      });
     }
+    pts.push({ x: end.x, y: end.y, z: end.z });
+    return pts;
+  }
 
-    rootAngles.forEach((baseAngle, idx) => {
-      const lengthScale = idx === 4 || idx === 5 ? 1.18 : 0.72 + rng() * 0.45;
-      const thickness = 2.0 + rng() * 0.9;
-      growBranch(
-        origin.x,
-        origin.y,
-        baseAngle + (rng() - 0.5) * 0.08,
-        baseRadius * lengthScale,
-        thickness,
-        0,
-        null
-      );
+  function addOrganicTwig(origin, dir, length, thickness, depth) {
+    if (depth > 2) return;
+    const end = {
+      x: origin.x + dir.x * length,
+      y: origin.y + dir.y * length,
+      z: origin.z + dir.z * length
+    };
+    const pts = buildJitteredPath(origin, end, 4, length * 0.22);
+    const branchId = branches.length;
+    branches.push({
+      id: branchId,
+      isPrimary: false,
+      thickness,
+      alphaBase: depth === 1 ? 0.26 : 0.14,
+      points: pts,
+      children: []
     });
+
+    if (depth < 2) {
+      const forks = rng() > 0.45 ? 2 : 1;
+      for (let f = 0; f < forks; f++) {
+        const nextDir = normalize3(
+          dir.x + (rng() - 0.5) * 0.9,
+          dir.y + (rng() - 0.5) * 0.9,
+          dir.z + (rng() - 0.5) * 0.9
+        );
+        const childIdx = branches.length;
+        addOrganicTwig(end, nextDir, length * (0.58 + rng() * 0.25), thickness * 0.65, depth + 1);
+        if (branches[childIdx]) branches[branchId].children.push(childIdx);
+      }
+    }
   }
 
-  function spawnPulse(branchId) {
-    if (pulses.length > 26) return;
-    const roots = branches.filter((b) => b.depth === 0);
-    if (!roots.length) return;
-    const chosen =
-      typeof branchId === "number"
-        ? branches[branchId]
-        : roots[Math.floor(Math.random() * roots.length)];
-    if (!chosen) return;
+  nodes.forEach((node) => {
+    const soma = { x: 0, y: 0, z: 0 };
+    const anchor = { x: node.x, y: node.y, z: node.z };
+    const mainPts = buildJitteredPath(soma, anchor, 6, 0.14);
+    const primaryId = branches.length;
 
+    branches.push({
+      id: primaryId,
+      isPrimary: true,
+      thickness: node.isPlaceholder ? 1.0 : 1.55,
+      alphaBase: node.isPlaceholder ? 0.28 : 0.56,
+      points: mainPts,
+      children: []
+    });
+
+    const midPt = mainPts[Math.floor(mainPts.length * (0.45 + rng() * 0.2))];
+    const baseDir = normalize3(node.x, node.y, node.z);
+    const sideDir = normalize3(
+      baseDir.x + (rng() - 0.5) * 1.25,
+      baseDir.y + (rng() - 0.5) * 1.25,
+      baseDir.z + (rng() - 0.5) * 1.25
+    );
+    const midChildId = branches.length;
+    addOrganicTwig(midPt, sideDir, 0.36 + rng() * 0.28, 0.72, 1);
+    if (branches[midChildId]) branches[primaryId].children.push(midChildId);
+
+    const extCount = node.isPlaceholder ? 1 : 2;
+    for (let e = 0; e < extCount; e++) {
+      const extDir = normalize3(
+        baseDir.x + (rng() - 0.5) * 0.85,
+        baseDir.y + (rng() - 0.5) * 0.85,
+        baseDir.z + (rng() - 0.5) * 0.85
+      );
+      const extChildId = branches.length;
+      addOrganicTwig(anchor, extDir, 0.34 + rng() * 0.32, 0.65, 1);
+      if (branches[extChildId]) branches[primaryId].children.push(extChildId);
+    }
+  });
+
+  const primaryBranches = branches.filter((b) => b.isPrimary);
+
+  function spawnPulse() {
+    if (pulses.length > 28 || !primaryBranches.length) return;
+    const chosen = primaryBranches[Math.floor(Math.random() * primaryBranches.length)];
     pulses.push({
       branchId: chosen.id,
       t: 0,
-      speed: 0.011 + Math.random() * 0.01,
-      intensity: chosen.depth === 0 ? 0.95 : 0.72 * Math.pow(0.8, chosen.depth)
+      speed: 0.0085 + Math.random() * 0.009,
+      intensity: 0.9
     });
   }
 
+  for (let i = 0; i < 8; i++) spawnPulse();
+
+  function rotatePoint(x, y, z, rx, ry) {
+    const cosY = Math.cos(ry);
+    const sinY = Math.sin(ry);
+    const x1 = x * cosY + z * sinY;
+    const z1 = -x * sinY + z * cosY;
+
+    const cosX = Math.cos(rx);
+    const sinX = Math.sin(rx);
+    const y2 = y * cosX - z1 * sinX;
+    const z2 = y * sinX + z1 * cosX;
+
+    return { x: x1, y: y2, z: z2 };
+  }
+
+  function project3D(pt, radius, fov, cx, cy) {
+    const r = rotatePoint(pt.x * radius, pt.y * radius, pt.z * radius, rotX, rotY);
+    const perspective = fov / Math.max(180, fov - r.z);
+    return {
+      sx: cx + r.x * perspective,
+      sy: cy + r.y * perspective,
+      perspective,
+      depthNorm: Math.max(0, Math.min(1, (r.z / radius + 1) * 0.5))
+    };
+  }
+
   function resize() {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
+    canvas.width = Math.floor(vw * dpr);
+    canvas.height = Math.floor(vh * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const origin = getSomaOrigin();
-    if (!pointer.active) {
-      pointer.x = pointer.targetX = origin.x;
-      pointer.y = pointer.targetY = origin.y;
-    }
-    buildNeuronTree();
   }
 
-  function computeAnimatedPoint(pt, time, soma) {
-    const df = pt.depthFactor || 0;
-    const swayX = Math.sin(time * 0.0008 + pt.phase) * (3.6 * df);
-    const swayY = Math.cos(time * 0.00068 + pt.phase * 1.3) * (3.6 * df);
+  function drawSomaCore(x, y, time) {
+    const breathe = 1 + Math.sin(time * 0.0018) * 0.06;
 
-    // Subtle cursor parallax + gentle attraction on outer dendrites
-    const offsetX = (pointer.x - soma.x) * 0.035 * df;
-    const offsetY = (pointer.y - soma.y) * 0.035 * df;
-
-    let x = pt.baseX + swayX + offsetX;
-    let y = pt.baseY + swayY + offsetY;
-
-    if (pointer.active && df > 0.1) {
-      const dx = pointer.x - x;
-      const dy = pointer.y - y;
-      const distSq = dx * dx + dy * dy;
-      const radius = 240;
-      if (distSq < radius * radius) {
-        const pull = (1 - Math.sqrt(distSq) / radius) * 10 * df;
-        const dist = Math.sqrt(distSq) || 1;
-        x += (dx / dist) * pull;
-        y += (dy / dist) * pull;
-      }
-    }
-
-    return { x, y };
-  }
-
-  function drawSoma(x, y, time) {
-    const breathe = 1 + Math.sin(time * 0.0016) * 0.05;
-
-    // Wide atmospheric aura
-    const outer = ctx.createRadialGradient(x, y, 2, x, y, 92 * breathe);
-    outer.addColorStop(0, "rgba(245, 245, 248, 0.34)");
-    outer.addColorStop(0.24, "rgba(225, 225, 232, 0.14)");
-    outer.addColorStop(0.58, "rgba(200, 200, 210, 0.04)");
+    const outer = ctx.createRadialGradient(x, y, 2, x, y, 88 * breathe);
+    outer.addColorStop(0, "rgba(217, 119, 87, 0.52)");
+    outer.addColorStop(0.26, "rgba(217, 119, 87, 0.22)");
+    outer.addColorStop(0.58, "rgba(217, 119, 87, 0.06)");
     outer.addColorStop(1, "rgba(28, 28, 31, 0)");
     ctx.fillStyle = outer;
     ctx.beginPath();
-    ctx.arc(x, y, 92 * breathe, 0, Math.PI * 2);
+    ctx.arc(x, y, 88 * breathe, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner bright soma core
     const core = ctx.createRadialGradient(x, y, 0, x, y, 20 * breathe);
-    core.addColorStop(0, "rgba(255, 255, 255, 0.92)");
-    core.addColorStop(0.45, "rgba(236, 236, 240, 0.45)");
-    core.addColorStop(1, "rgba(220, 220, 228, 0)");
+    core.addColorStop(0, "rgba(255, 224, 208, 0.98)");
+    core.addColorStop(0.32, "rgba(217, 119, 87, 0.94)");
+    core.addColorStop(0.7, "rgba(217, 119, 87, 0.36)");
+    core.addColorStop(1, "rgba(217, 119, 87, 0)");
     ctx.fillStyle = core;
     ctx.beginPath();
     ctx.arc(x, y, 20 * breathe, 0, Math.PI * 2);
@@ -219,166 +239,174 @@
   }
 
   function render(time) {
-    ctx.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, vw, vh);
 
-    pointer.x += (pointer.targetX - pointer.x) * 0.06;
-    pointer.y += (pointer.targetY - pointer.y) * 0.06;
+    if (enteringProjects) {
+      centerMix += (1 - centerMix) * 0.14;
+    }
 
-    const somaBase = getSomaOrigin();
-    const soma = {
-      x: somaBase.x + (pointer.x - somaBase.x) * 0.012,
-      y: somaBase.y + (pointer.y - somaBase.y) * 0.012
-    };
-
-    // Precompute animated coordinates for every branch
-    const animatedBranches = branches.map((branch) => {
-      const coords = branch.points.map((pt, idx) =>
-        idx === 0 && branch.depth === 0 ? soma : computeAnimatedPoint(pt, time, somaBase)
-      );
-      return { branch, coords };
-    });
-
-    // Ensure child branches attach seamlessly to animated parent tips
-    for (const item of animatedBranches) {
-      const { branch, coords } = item;
-      if (branch.parentId !== null) {
-        const parentCoords = animatedBranches[branch.parentId].coords;
-        // Match closest anchor (either tip or mid-branch collateral)
-        const origStart = branch.points[0];
-        const parentBranch = branches[branch.parentId];
-        let anchorIdx = parentBranch.points.length - 1;
-        for (let k = 0; k < parentBranch.points.length; k++) {
-          if (
-            Math.abs(parentBranch.points[k].baseX - origStart.baseX) < 0.5 &&
-            Math.abs(parentBranch.points[k].baseY - origStart.baseY) < 0.5
-          ) {
-            anchorIdx = k;
-            break;
-          }
-        }
-        const deltaX = parentCoords[anchorIdx].x - coords[0].x;
-        const deltaY = parentCoords[anchorIdx].y - coords[0].y;
-        for (let j = 0; j < coords.length; j++) {
-          const weight = 1 - j / coords.length;
-          coords[j].x += deltaX * weight;
-          coords[j].y += deltaY * weight;
-        }
+    if (!isDragging) {
+      rotY += velY;
+      rotX = Math.max(-0.95, Math.min(0.95, rotX + velX));
+      velX *= 0.92;
+      velY *= 0.92;
+      if (!prefersReducedMotion && Math.abs(velY) < 0.0002) {
+        rotY += 0.00075;
       }
     }
+
+    const baseCx = vw >= 1024 ? vw * 0.31 : vw * 0.5;
+    const baseCy = vw >= 1024 ? vh * 0.52 : vh * 0.33;
+    const cx = baseCx + (vw * 0.5 - baseCx) * centerMix;
+    const cy = baseCy + (vh * 0.51 - baseCy) * centerMix;
+
+    const baseRadius = Math.min(vw * 0.33, vh * 0.36, 355) * (1 + centerMix * 0.1);
+    const fov = 940;
 
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    // Draw dendrite filaments (soft bloom pass + crisp core pass)
-    for (const { branch, coords } of animatedBranches) {
-      const depthFade = Math.max(0.16, 1 - branch.depth * 0.24);
+    const projectedBranches = branches.map((b) => ({
+      branch: b,
+      pts: b.points.map((pt) => project3D(pt, baseRadius, fov, cx, cy))
+    }));
 
-      for (let i = 0; i < coords.length - 1; i++) {
-        const progress = i / (coords.length - 1);
-        const w =
-          branch.startThickness * (1 - progress) + branch.endThickness * progress;
-        const segAlpha = depthFade * (1 - progress * 0.35);
+    for (const { branch, pts } of projectedBranches) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const avgDepth = (p0.depthNorm + p1.depthNorm) * 0.5;
+        const progress = i / (pts.length - 1);
+        const taper = branch.isPrimary ? 1 - progress * 0.42 : 1 - progress * 0.55;
+        const w = Math.max(0.35, branch.thickness * taper * p0.perspective);
+        const alpha = Math.min(0.85, branch.alphaBase * (0.28 + avgDepth * 0.82));
 
-        // Outer soft halo
-        ctx.strokeStyle = `rgba(225, 225, 232, ${(0.075 * segAlpha).toFixed(3)})`;
-        ctx.lineWidth = w * 3.4;
+        ctx.strokeStyle = `rgba(226, 226, 232, ${(alpha * 0.14).toFixed(3)})`;
+        ctx.lineWidth = w * 3.0;
         ctx.beginPath();
-        ctx.moveTo(coords[i].x, coords[i].y);
-        ctx.lineTo(coords[i + 1].x, coords[i + 1].y);
+        ctx.moveTo(p0.sx, p0.sy);
+        ctx.lineTo(p1.sx, p1.sy);
         ctx.stroke();
 
-        // Inner crisp filament
-        ctx.strokeStyle = `rgba(238, 238, 242, ${(0.52 * segAlpha).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(235, 235, 240, ${alpha.toFixed(3)})`;
         ctx.lineWidth = w;
         ctx.beginPath();
-        ctx.moveTo(coords[i].x, coords[i].y);
-        ctx.lineTo(coords[i + 1].x, coords[i + 1].y);
+        ctx.moveTo(p0.sx, p0.sy);
+        ctx.lineTo(p1.sx, p1.sy);
         ctx.stroke();
       }
-
-      // Subtle glowing synaptic bead at branch junction
-      if (branch.hasSynapseBead) {
-        const tip = coords[coords.length - 1];
-        const beadGrad = ctx.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, 6);
-        beadGrad.addColorStop(0, `rgba(255, 255, 255, ${(0.55 * depthFade).toFixed(2)})`);
-        beadGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
-        ctx.fillStyle = beadGrad;
-        ctx.beginPath();
-        ctx.arc(tip.x, tip.y, 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
 
-    // Update and draw traveling action-potential impulses
-    if (!prefersReducedMotion && Math.random() < 0.045) {
-      spawnPulse();
-    }
+    // Traveling pulses
+    if (!prefersReducedMotion && Math.random() < 0.045) spawnPulse();
 
-    const nextPulses = [];
-    for (const pulse of pulses) {
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const pulse = pulses[i];
       pulse.t += pulse.speed;
-      const item = animatedBranches[pulse.branchId];
-      if (!item) continue;
-
-      if (pulse.t >= 1) {
-        // Propagate into child dendrites
-        for (const childId of item.branch.children) {
-          if (Math.random() < 0.78 && nextPulses.length + pulses.length < 28) {
-            nextPulses.push({
-              branchId: childId,
-              t: 0,
-              speed: pulse.speed * (0.95 + Math.random() * 0.15),
-              intensity: pulse.intensity * 0.76
-            });
-          }
-        }
+      const proj = projectedBranches[pulse.branchId];
+      if (!proj) {
+        pulses.splice(i, 1);
         continue;
       }
 
-      const coords = item.coords;
-      const scaled = pulse.t * (coords.length - 1);
+      if (pulse.t >= 1) {
+        for (const cId of proj.branch.children) {
+          if (Math.random() < 0.65 && pulses.length < 30) {
+            pulses.push({
+              branchId: cId,
+              t: 0,
+              speed: pulse.speed * (0.95 + Math.random() * 0.15),
+              intensity: pulse.intensity * 0.7
+            });
+          }
+        }
+        pulses.splice(i, 1);
+        continue;
+      }
+
+      const pts = proj.pts;
+      const scaled = pulse.t * (pts.length - 1);
       const idx = Math.floor(scaled);
       const frac = scaled - idx;
-      const p0 = coords[idx];
-      const p1 = coords[Math.min(idx + 1, coords.length - 1)];
-      const px = p0.x + (p1.x - p0.x) * frac;
-      const py = p0.y + (p1.y - p0.y) * frac;
+      const a = pts[idx];
+      const b = pts[Math.min(idx + 1, pts.length - 1)];
+      const px = a.sx + (b.sx - a.sx) * frac;
+      const py = a.sy + (b.sy - a.sy) * frac;
+      const depthFade = 0.35 + a.depthNorm * 0.65;
+      const r = (7 + 3 * a.depthNorm) * pulse.intensity;
 
-      const r = 11 * pulse.intensity;
       const g = ctx.createRadialGradient(px, py, 0, px, py, r);
-      g.addColorStop(0, `rgba(255, 255, 255, ${(0.85 * pulse.intensity).toFixed(2)})`);
-      g.addColorStop(0.35, `rgba(232, 232, 240, ${(0.32 * pulse.intensity).toFixed(2)})`);
+      g.addColorStop(0, `rgba(255, 255, 255, ${(0.88 * pulse.intensity * depthFade).toFixed(2)})`);
+      g.addColorStop(0.4, `rgba(232, 232, 240, ${(0.3 * pulse.intensity * depthFade).toFixed(2)})`);
       g.addColorStop(1, "rgba(232, 232, 240, 0)");
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(px, py, r, 0, Math.PI * 2);
       ctx.fill();
-
-      nextPulses.push(pulse);
     }
-    pulses = nextPulses;
 
-    // Render central glowing soma
-    drawSoma(soma.x, soma.y, time);
+    // Draw non-clickable warm white-gold project dots along the 3D branches
+    for (const node of nodes) {
+      const p = project3D(node, baseRadius, fov, cx, cy);
+      if (!node.isPlaceholder) {
+        const pulseScale = 1 + Math.sin((time || 0) * 0.003 + node.id) * 0.1;
+        const glowR = 14 * p.perspective * pulseScale;
+        const g = ctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, glowR);
+        g.addColorStop(0, `rgba(255, 252, 238, ${(0.72 + p.depthNorm * 0.26).toFixed(2)})`);
+        g.addColorStop(0.35, `rgba(255, 224, 146, ${(0.44 + p.depthNorm * 0.28).toFixed(2)})`);
+        g.addColorStop(1, "rgba(242, 198, 102, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 248, 220, ${(0.55 + p.depthNorm * 0.45).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, Math.max(2.2, 3.6 * p.perspective), 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(235, 235, 240, ${(0.12 + p.depthNorm * 0.22).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, Math.max(1.2, 1.8 * p.perspective), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawSomaCore(cx, cy, time || 0);
 
     if (!prefersReducedMotion) {
       requestAnimationFrame(render);
     }
   }
 
+  // Allow rotating the homepage dendrite by dragging, without clicking any dot
+  canvas.addEventListener("pointerdown", (e) => {
+    isDragging = true;
+    lastX = e.clientX;
+    lastY = e.clientY;
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    velY = dx * 0.004;
+    velX = -dy * 0.0035;
+    rotY += velY;
+    rotX = Math.max(-0.95, Math.min(0.95, rotX + velX));
+  });
+
+  window.addEventListener("pointerup", () => {
+    isDragging = false;
+  });
+
+  window.addEventListener("portfolio:enter-projects", () => {
+    enteringProjects = true;
+  });
+
   window.addEventListener("resize", resize);
-
-  window.addEventListener("mousemove", (e) => {
-    pointer.active = true;
-    pointer.targetX = e.clientX;
-    pointer.targetY = e.clientY;
-  });
-
-  canvas.addEventListener("click", () => {
-    for (let i = 0; i < 3; i++) spawnPulse();
-  });
-
   resize();
-  for (let i = 0; i < 4; i++) spawnPulse();
   requestAnimationFrame(render);
 })();
